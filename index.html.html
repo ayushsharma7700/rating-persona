@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personality Rating</title>
+
+<style>
+body { font-family: Arial; background:#eef2f7; margin:0; padding:0; }
+.container { max-width:800px; margin:20px auto; padding:20px; background:white; border-radius:10px; box-shadow:0 5px 15px rgba(0,0,0,0.1);}
+h1,h2,h3 { text-align:center; }
+.section { text-align:center; margin-bottom:20px; }
+.panel,.traits-panel { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+
+.person-card,.trait-card {
+padding:12px 18px;
+border-radius:8px;
+color:white;
+font-weight:bold;
+cursor:pointer;
+min-width:100px;
+text-align:center;
+}
+
+.person-card { background:#2196F3; }
+.person-card:hover { background:#1E88E5; }
+
+.trait-card.good { background:#4CAF50; }
+.trait-card.bad { background:#f44336; }
+
+.buttons { margin-top:6px; display:flex; justify-content:center; gap:6px; }
+
+.buttons button {
+padding:4px 10px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+font-weight:bold;
+}
+
+.yes { background:#2e7d32; color:white; }
+.no { background:#c62828; color:white; }
+
+.submit-btn, .back-btn {
+margin-top:15px;
+padding:8px 18px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+font-weight:bold;
+}
+
+.submit-btn { background:#2196F3; color:white; }
+.back-btn { background:#777; color:white; }
+
+.progress-container {
+width:100%;
+background:#ddd;
+border-radius:20px;
+overflow:hidden;
+margin:5px 0;
+}
+
+.progress-bar {
+height:20px;
+text-align:center;
+color:white;
+font-size:12px;
+line-height:20px;
+}
+
+.good-bar { background:#4CAF50; }
+.bad-bar { background:#f44336; }
+
+.leaderboard {
+margin-top:20px;
+padding:10px;
+background:#fafafa;
+border-radius:10px;
+}
+
+.leader-item {
+padding:8px;
+margin:5px 0;
+border-radius:6px;
+background:#eee;
+font-weight:bold;
+}
+
+.top-rank {
+background:gold;
+}
+</style>
+</head>
+<body>
+
+<h1>Personality & Trait Rating</h1>
+
+<div class="container">
+
+<div class="section" id="input-section">
+<h2>Enter Your Name</h2>
+<input type="text" id="rater-name">
+<button id="start-btn" class="submit-btn">Start</button>
+</div>
+
+<div class="section" id="panel-section" style="display:none;">
+<h2>Select Person</h2>
+<div id="person-panel" class="panel"></div>
+</div>
+
+<div class="section" id="traits-section" style="display:none;">
+<h2>Rate <span id="current-person"></span></h2>
+<h3>Good Traits</h3>
+<div id="good-panel" class="traits-panel"></div>
+<h3>Bad Traits</h3>
+<div id="bad-panel" class="traits-panel"></div>
+<button id="submit-btn" class="submit-btn">Submit</button>
+<button id="back-btn" class="back-btn">Back</button>
+</div>
+
+<div class="section" id="view-section" style="display:none;">
+<h2>View Ratings</h2>
+<select id="view-person">
+<option value="">-- Select Person --</option>
+</select>
+<div id="view-result"></div>
+</div>
+
+</div>
+
+<script>
+
+const people=["Ayush","Antara","Neha","Ishu","Aditya","Obaid","Kiran"];
+
+const goodTraits=["Honest","Kind","Confident","Hardworking","Friendly","Loyal","Respectful","Responsible","Helpful","Supportive","Creative","Ambitious","Patient","Optimistic","Generous","Disciplined","Brave",
+"Trustworthy",
+"Polite",
+"Understanding",
+"Positive",
+"Independent",
+"Smart",
+"Reliable",
+"Compassionate",
+"Focused",
+"Calm",
+"Leader",
+"Motivating",
+"Grateful"];
+const badTraits=["Lazy","Rude","Jealous","Moody","Egoistic","Arrogant","Selfish","Impatient","Negative","Overthinking","Short-tempered","Irresponsible",
+"Insecure",
+"Dishonest",
+"Stubborn",
+"Attention-seeking",
+"Judgmental",
+"Disrespectful",
+"Careless",
+"Greedy",
+"Dramatic",
+"Unreliable",
+"Manipulative",
+"Insensitive",
+"Procrastinator",
+"Overconfident",
+"Aggressive",
+"Clingy",
+"Possessive",
+"Dominating"];
+
+let ratings=JSON.parse(localStorage.getItem("ratings"))||{};
+let raterName="";
+let currentPerson="";
+
+document.getElementById("start-btn").onclick=function(){
+let name=document.getElementById("rater-name").value.trim();
+if(!name){ alert("Enter name"); return; }
+
+raterName=name;
+
+document.getElementById("input-section").style.display="none";
+document.getElementById("panel-section").style.display="block";
+document.getElementById("view-section").style.display="block";
+
+loadPeople();
+loadDropdown();
+};
+
+function loadPeople(){
+let panel=document.getElementById("person-panel");
+panel.innerHTML="";
+people.forEach(p=>{
+let div=document.createElement("div");
+div.className="person-card";
+div.innerText=p;
+div.onclick=function(){
+currentPerson=p;
+document.getElementById("current-person").innerText=p;
+document.getElementById("traits-section").style.display="block";
+loadTraits();
+};
+panel.appendChild(div);
+});
+}
+
+function loadTraits(){
+let good=document.getElementById("good-panel");
+let bad=document.getElementById("bad-panel");
+good.innerHTML="";
+bad.innerHTML="";
+
+goodTraits.forEach(t=>good.appendChild(createTrait(t,"good")));
+badTraits.forEach(t=>bad.appendChild(createTrait(t,"bad")));
+}
+
+function createTrait(trait,type){
+let div=document.createElement("div");
+div.className="trait-card "+type;
+div.innerText=trait;
+
+let btns=document.createElement("div");
+btns.className="buttons";
+
+let yes=document.createElement("button");
+yes.className="yes";
+yes.innerText="Yes";
+yes.onclick=function(e){
+e.stopPropagation();
+saveRating(trait,"yes");
+yes.style.opacity="1";
+no.style.opacity="0.5";
+};
+
+let no=document.createElement("button");
+no.className="no";
+no.innerText="No";
+no.onclick=function(e){
+e.stopPropagation();
+saveRating(trait,"no");
+no.style.opacity="1";
+yes.style.opacity="0.5";
+};
+
+btns.appendChild(yes);
+btns.appendChild(no);
+div.appendChild(btns);
+
+return div;
+}
+
+function saveRating(trait,value){
+if(!ratings[currentPerson]) ratings[currentPerson]={};
+if(!ratings[currentPerson][trait]) ratings[currentPerson][trait]={};
+
+ratings[currentPerson][trait][raterName]=value;
+
+localStorage.setItem("ratings",JSON.stringify(ratings));
+}
+
+document.getElementById("submit-btn").onclick=function(){
+if(!currentPerson){ alert("Select person first"); return; }
+alert("Saved!");
+document.getElementById("traits-section").style.display="none";
+};
+
+document.getElementById("back-btn").onclick=function(){
+document.getElementById("traits-section").style.display="none";
+};
+
+function loadDropdown(){
+let select=document.getElementById("view-person");
+select.innerHTML='<option value="">-- Select Person --</option>';
+people.forEach(p=>{
+let opt=document.createElement("option");
+opt.value=p;
+opt.innerText=p;
+select.appendChild(opt);
+});
+}
+
+document.getElementById("view-person").onchange=function(){
+let person=this.value;
+if(!person) return;
+
+let result=document.getElementById("view-result");
+result.innerHTML="";
+
+let scoreData=calculateScore(person);
+
+result.innerHTML=`
+<h3>Score: ${scoreData.score}/10</h3>
+<div class="progress-container">
+<div class="progress-bar good-bar" style="width:${scoreData.good}%">${scoreData.good}% Good</div>
+</div>
+<div class="progress-container">
+<div class="progress-bar bad-bar" style="width:${scoreData.bad}%">${scoreData.bad}% Bad</div>
+</div>
+`;
+
+showLeaderboard(result);
+};
+
+function calculateScore(person){
+if(!ratings[person]) return {good:0,bad:0,score:0};
+
+let good=0,bad=0,total=0;
+
+Object.keys(ratings[person]).forEach(trait=>{
+Object.values(ratings[person][trait]).forEach(v=>{
+total++;
+if(goodTraits.includes(trait) && v==="yes") good++;
+if(badTraits.includes(trait) && v==="yes") bad++;
+});
+});
+
+if(total===0) return {good:0,bad:0,score:0};
+
+let goodPercent=(good/total)*100;
+let badPercent=(bad/total)*100;
+
+let score=((goodPercent-badPercent)/100*10+5);
+if(score<0) score=0;
+if(score>10) score=10;
+
+return {
+good:goodPercent.toFixed(1),
+bad:badPercent.toFixed(1),
+score:score.toFixed(1)
+};
+}
+
+function showLeaderboard(container){
+let board=document.createElement("div");
+board.className="leaderboard";
+board.innerHTML="<h2>🏆 Leaderboard</h2>";
+
+let list=[];
+
+people.forEach(p=>{
+let s=calculateScore(p);
+list.push({name:p,score:parseFloat(s.score)});
+});
+
+list.sort((a,b)=>b.score-a.score);
+
+list.forEach((item,i)=>{
+let div=document.createElement("div");
+div.className="leader-item";
+if(i===0) div.classList.add("top-rank");
+
+div.innerText=`${i+1}. ${item.name} — ${item.score}/10`;
+board.appendChild(div);
+});
+
+container.appendChild(board);
+}
+
+</script>
+</body>
+</html>
